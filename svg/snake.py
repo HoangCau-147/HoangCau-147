@@ -6,6 +6,7 @@ The metrics workflow runs this on every push and daily, so the image follows the
 and the snake gets a new random journey each time (an SVG in a README cannot roll dice itself).
 """
 import base64
+import heapq
 import random
 import re
 from math import ceil
@@ -13,9 +14,10 @@ from pathlib import Path
 
 SVG = Path(__file__).parent
 EDGE = 8  # room around the block for the snake to stick out
-BLOCK, PITCH, SPEED = 12, 15, 170  # square size, distance between squares, px/s
+BLOCK, PITCH, SPEED = 12, 15, 140  # square size, distance between squares, px/s
 LENGTH, LONGEST = 4, 12  # squares; a snake that grew past LONGEST starts over at LENGTH
-JOURNEY = 90  # seconds before the journey repeats
+ROUNDS = 3  # how often one snake spreads over the whole block before the animation repeats
+CROWD = 2  # with this many snakes about, only joined ones come back out of a portal
 SHADES = [(154, 11, 16), (225, 20, 26), (240, 138, 128), (248, 204, 197)]  # head to tail
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 CSS = (
@@ -107,88 +109,68 @@ def borders(rows, width):
     return sides + [((a, y), (b, y)) for y, xs in columns.items() for a, b in zip(sorted(xs), sorted(xs)[1:])]
 
 
-def direction(a, b):
-    return (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
-
-
 def distance(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
 
-def journey(pieces):
-    """A random walk as (snakes, portals): it turns, teleports, and splits around a rectangle.
+def between(a, b, part):
+    return round(a[0] + (b[0] - a[0]) * part), round(a[1] + (b[1] - a[1]) * part)
 
-    Both ways around a rectangle are equally long, so the halves always meet at the far corner.
-    Snakes are (squares, [(time, point), ...] of the head); portals are (from, till, point).
+
+def spread(pieces, time):
+    """One snake comes out of a portal and splits at every corner, one snake into each direction.
+
+    A border is only crawled once, so it ends: snakes that run into each other join in a portal and
+    come out on a border nobody has been to, and one sent where someone has been leaves by portal.
+    Returns (snakes, portals, end): snakes are [squares, head start, from, head end, to].
     """
     ways = {}
     for a, b in pieces:
         ways.setdefault(a, []).append(b)
         ways.setdefault(b, []).append(a)
+    fresh = {frozenset(p) for p in pieces}
+    reached, on, snakes, portals, events = set(), {}, [], [], []
 
-    def bordered(a, b):
-        while a != b:
-            a = next((n for n in ways[a] if direction(a, n) == direction(a, b)), None)
-            if a is None:
-                return False
-        return True
+    def crawl(size, start, a, b, event):
+        snake = [size, start, a, start + distance(a, b) / SPEED, b]
+        snakes.append(snake)
+        heapq.heappush(events, (snake[3], len(snakes), event, snake))
+        return snake
 
-    loops = {}
-    for a in ways:
-        for c in ways:
-            b, d = (c[0], a[1]), (a[0], c[1])
-            if a[0] != c[0] and a[1] != c[1] and b in ways and d in ways and distance(a, c) < 1500 \
-                    and bordered(a, b) and bordered(b, c) and bordered(a, d) and bordered(d, c):
-                loops.setdefault(a, []).append((b, d, c))
+    def appear(size, now):
+        piece = random.choice(sorted(sorted(p) for p in fresh if distance(*p) > 120 or len(fresh) < 4))
+        fresh.discard(frozenset(piece))
+        spot = between(*piece, random.uniform(.3, .7))
+        portals.append((now, spot, size))
+        on[frozenset(piece)] = crawl(size, now, spot, random.choice(piece), "corner")
 
-    def somewhere():
-        a, b = random.choice([p for p in pieces if distance(*p) > 120])
-        k = random.uniform(.3, .7)
-        return (a, b), (round(a[0] + (b[0] - a[0]) * k), round(a[1] + (b[1] - a[1]) * k))
-
-    snakes, portals = [], []
-    piece, spot = somewhere()
-    time, size = .8, LENGTH
-    portals.append((time, spot))
-    here = random.choice(piece)
-    head = [(time, spot), (time + distance(spot, here) / SPEED, here)]
-    came = {direction(here, spot)}  # never turn back into the own body
-    while True:
-        time = head[-1][0]
-        ahead = [n for n in ways[here] if direction(here, n) not in came]
-        around = [(b, d, c) for b, d, c in loops.get(here, ())
-                  if not {direction(here, b), direction(here, d)} & came
-                  and {direction(c, n) for n in ways[c]} - {direction(c, b), direction(c, d)}]
-        action = random.random()
-        if around and action < .45 and time < JOURNEY:
-            b, d, c = random.choice(around)
-            snakes.append((size, head))
-            for corner in b, d:
-                half = time + distance(here, corner) / SPEED
-                snakes.append((max(LENGTH, size // 2), [(time, here), (half, corner), (half + distance(corner, c) / SPEED, c)]))
-            size = size + LENGTH if size < LONGEST else LENGTH
-            head, came, here = [(time + distance(here, c) / SPEED, c)], {direction(c, b), direction(c, d)}, c
-        elif action > .65 or time >= JOURNEY:
-            after = random.choice(ahead)
-            k = random.uniform(.3, .7)
-            door = (round(here[0] + (after[0] - here[0]) * k), round(here[1] + (after[1] - here[1]) * k))
-            time += distance(here, door) / SPEED
-            head.append((time, door))
-            portals.append((time, door))
-            if time >= JOURNEY:  # the way out of this last portal is the first one of the next round
-                snakes.append((size, head))
-                return snakes, portals, time + LONGEST * PITCH / SPEED + .5
-            piece, spot = somewhere()
-            while abs(spot[1] - door[1]) < 200:
-                piece, spot = somewhere()
-            portals.append((time, spot))
-            here = random.choice(piece)
-            head += [(time, spot), (time + distance(spot, here) / SPEED, here)]
-            came = {direction(here, spot)}
-        else:
-            after = random.choice(ahead)
-            head.append((time + distance(here, after) / SPEED, after))
-            came, here = {direction(after, here)}, after
+    appear(LENGTH, time)
+    while events:
+        now, _, event, snake = heapq.heappop(events)
+        size, _, origin, end, here = snake
+        if end != now:  # was cut short by a meeting
+            continue
+        if event != "corner":
+            portals.append((now, here, size))
+            if fresh and (event == "meeting" or sum(s[1] <= now < s[3] for s in snakes) < CROWD):
+                appear(size if size <= LONGEST else LENGTH, now)
+        elif here not in reached:
+            reached.add(here)
+            for there in ways[here]:
+                piece = frozenset((here, there))
+                other = on.get(piece)
+                if piece in fresh:
+                    fresh.discard(piece)
+                    on[piece] = crawl(size, now, here, there, "corner")
+                elif other and other[4] == here and other[3] > now:  # someone is coming: meet halfway
+                    gap = other[3] - now
+                    spot = between(here, other[2], gap * SPEED / 2 / distance(here, other[2]))
+                    other[3], other[4] = now + gap / 2, spot
+                    snakes.append([size, now, here, now + gap / 2, spot])
+                    heapq.heappush(events, (now + gap / 2, len(snakes), "meeting", [size + other[0], now, here, now + gap / 2, spot]))
+                else:
+                    crawl(size, now, here, between(here, there, random.uniform(.25, .45)), "portal")
+    return snakes, portals, max(s[3] for s in snakes)
 
 
 def animate(kind, frames, loop):
@@ -200,20 +182,23 @@ def animate(kind, frames, loop):
 
 
 def snake(pieces):
-    snakes, portals, loop = journey(pieces)
+    snakes, portals, end = [], [], .8
+    for _ in range(ROUNDS):
+        more, doors, end = spread(pieces, end)
+        snakes, portals = snakes + more, portals + doors
+    loop = end + LONGEST * PITCH / SPEED + .5
     squares = []
-    for size, head in snakes:
+    for size, start, a, stop, b in snakes:
         for i in range(size):
             shade = i * 3 / (size - 1)
             low, high = SHADES[int(shade)], SHADES[min(3, int(shade) + 1)]
             color = "#" + "".join(f"{round(x + (y - x) * (shade % 1)):02x}" for x, y in zip(low, high))
-            frames = [(s + i * PITCH / SPEED, f"{x + 99} {y}") for s, (x, y) in head]
+            frames = [(s + i * PITCH / SPEED, f"{x + 99} {y}") for s, (x, y) in ((start, a), (stop, b))]
             squares.append((i, f'<use href="#q" x="-99" fill="{color}">{animate("translate", frames, loop)}</use>'))
-    stay = LONGEST * PITCH / SPEED + .3
     doors = "".join(
         f'<g transform="translate({x} {y})"><g transform="scale(0)"><use href="#p"/>'
-        f'{animate("scale", [(s - .6, "0 0"), (s - .2, "1 1"), (s + stay - .3, "1 1"), (s + stay, "0 0")], loop)}</g></g>'
-        for s, (x, y) in portals)
+        f'{animate("scale", [(s - .6, "0 0"), (s - .2, "1 1"), (s + size * PITCH / SPEED, "1 1"), (s + size * PITCH / SPEED + .3, "0 0")], loop)}</g></g>'
+        for s, (x, y), size in portals)
     # heads last, so they are painted on top
     return doors + "".join(square for _, square in sorted(squares, key=lambda q: -q[0]))
 
