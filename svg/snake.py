@@ -23,7 +23,7 @@ FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,
 CSS = (
     "h3{font-size:19px;margin:0 0 12px;color:var(--accent)}h4{font-size:15px;margin:0 0 10px}p,ul,blockquote{margin:0 0 12px}"
     "ul{padding-left:18px}li{margin-bottom:5px}blockquote{border-left:3px solid #00be9e;padding-left:10px;color:var(--dim)}"
-    "kbd{font:12px/1 " + FONT + ";display:inline-block;padding:4px 7px;margin:2px 0;border-radius:5px;background:#7460f01f}"
+    "kbd{font:12px/1 " + FONT + ";display:inline-block;padding:4px 7px;margin:2px 0;border-radius:5px;background:#00be9e1f}"
     "kbd svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}.t>div>:last-child,ul>:last-child{margin-bottom:0}"
 )
 
@@ -96,7 +96,7 @@ def chart(name):
     svg, warned = re.subn(r'<div class="row footnote warning">.*?</div>\s*</div>', "", svg, flags=re.S)
     svg = svg.replace(f'height="{height}"', f'height="{height - 22 * warned}"', 1)
     height -= 22 * warned
-    svg = svg.replace("#0366d6", "#7460f0").replace("#58a6ff", "#00be9e")
+    svg = svg.replace("#0366d6", "#008f76").replace("#58a6ff", "#00be9e")
     return image(without_filters(svg).encode(), "svg+xml", width, height)
 
 
@@ -264,11 +264,11 @@ def page(rows, width):
     joints = "".join(f"M{x} 0V{-edge}" for x in (0, *(width * n // 4 - edge for n in (1, 2, 3)), w))
     # ink and paper switch together, so the text stays readable even if the page around has the other theme
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y + 2 * edge}" viewBox="0 0 {width} {y + 2 * edge}" preserveAspectRatio="none">
-<style>svg{{--ink:#1f2328;--dim:#59636e;--accent:#5b46d9;--paper:#fff}}@media (prefers-color-scheme:dark){{svg{{--ink:#f0f6fc;--dim:#9198a1;--accent:#a99bff;--paper:#0d1117}}}}
+<style>svg{{--ink:#1f2328;--dim:#59636e;--accent:#007f69;--paper:#fff}}@media (prefers-color-scheme:dark){{svg{{--ink:#f0f6fc;--dim:#9198a1;--accent:#55d2b9;--paper:#0d1117}}}}
 .paper{{fill:var(--paper)}}.t{{color:var(--ink);font:14px/1.5 {FONT};display:flex;flex-direction:column;justify-content:center;padding:14px 0;box-sizing:border-box}}{CSS}
 .still{{display:none}}@media (prefers-reduced-motion:reduce){{.moving{{display:none}}.still{{display:inline}}}}</style>
 <defs><rect id="q" x="{-r}" y="{-r}" width="{BLOCK}" height="{BLOCK}" rx="2.5"/>
-<g id="p"><circle r="7" fill="#231f20" stroke="#7460f0" stroke-width="2"/><circle r="3.5" fill="none" stroke="#55d2b9" stroke-width="1.5"/></g></defs>
+<g id="p"><circle r="7" fill="#231f20" stroke="#00846c" stroke-width="2"/><circle r="3.5" fill="none" stroke="#55d2b9" stroke-width="1.5"/></g></defs>
 <g transform="translate({edge} {edge})"><rect class="paper" width="{w}" height="{y}"/>{inside}<path d="{joints}{lines}" fill="none" stroke="#8b949e" stroke-opacity=".5"/>
 <g class="moving">{snake(pieces)}</g><g class="still">{still}</g></g>
 </svg>
