@@ -9,7 +9,7 @@
   #stage { position: fixed; inset: 0; }
   #stage > * { display: block; width: 100%; height: 100%; object-fit: cover; }
   .pupil, #Bubbles { transition: transform .15s ease-out; }
-  #words, #cloud-front, #cloud-back { transition: transform .4s ease-out; }
+  #words, #character, #cloud-front, #cloud-back { transition: transform .4s ease-out; }
   a { position: fixed; right: 20px; bottom: 16px; padding: 4px; color: #fff; font: 600 16px system-ui, sans-serif; }
 </style>
 </head>
@@ -30,8 +30,8 @@ async function start() {
 
   const pupils = svg.querySelectorAll('.pupil');
   const bubbles = svg.querySelector('#Bubbles');
-  // everything but the character drifts with the gaze, nearer layers further; the front clouds overhang the frame by 33 units, so stay below that
-  const layers = [['#cloud-front', 24], ['#cloud-back', 16], ['#words', 10]].map(([id, range]) => [svg.querySelector(id), range]);
+  // the background drifts with the gaze and the character against it, for depth; the front clouds overhang the frame by 33 units, so stay below that
+  const layers = [['#cloud-front', 24], ['#cloud-back', 16], ['#words', 10], ['#character', -12]].map(([id, range]) => [svg.querySelector(id), range]);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   addEventListener('pointermove', e => {
