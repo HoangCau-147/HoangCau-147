@@ -84,6 +84,8 @@ function startle(svg) {
   const react = (selector, keyframes, duration) =>
     svg.querySelectorAll(selector).forEach(el => el.animate(keyframes, { duration, easing: 'ease-out' }));
   react('#character', { translate: ['0 0', '0 -14px', '0 3px', '0 0'] }, 450);
+  react('#Left_ear', { rotate: ['0deg', '18deg', '-8deg', '12deg', '0deg'] }, 700);
+  react('#Right_ear', { rotate: ['0deg', '-18deg', '8deg', '-12deg', '0deg'] }, 700);
   react('.eye', { scale: ['1', '1.15', '1.15', '1'] }, 900);
   react('.pupil', { scale: ['1', '.7', '.7', '1'] }, 900);
   react('#Right_eye .cls-21, #Left_eye .cls-21', { translate: ['0 0', '0 -9px', '0 -9px', '0 0'] }, 900);
