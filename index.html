@@ -9,7 +9,7 @@
   #stage { position: fixed; inset: 0; }
   #stage > * { display: block; width: 100%; height: 100%; object-fit: cover; }
   .pupil { transition: transform .15s ease-out; }
-  #words, #greeting, #character, #cloud-front, #cloud-back, #Bubbles { transition: transform .4s ease-out; }
+  #words, #character, #cloud-front, #cloud-back, #Bubbles { transition: transform .4s ease-out; }
   a { position: fixed; right: 20px; bottom: 16px; padding: 4px; color: #fff; font: 600 16px system-ui, sans-serif; }
 </style>
 </head>
@@ -32,7 +32,7 @@ async function start() {
   // the background drifts with the gaze, the character and bubbles against it, for depth
   // max travel in SVG units: the clouds and shirt are drawn past the frame for this, extend them before going higher
   const layers = [
-    ['#cloud-front', 48], ['#cloud-back', 34], ['#words', 24], ['#greeting', 10],
+    ['#cloud-front', 48], ['#cloud-back', 34], ['#words', 24],
     ['#character', -24], ['#Bubbles', -36],
   ].map(([id, range]) => [svg.querySelector(id), range]);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
