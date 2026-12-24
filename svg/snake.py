@@ -11,7 +11,7 @@ import json
 import random
 import re
 from dataclasses import dataclass, field
-from math import ceil, cos, pi, sin
+from math import ceil, cos, hypot, pi, sin
 from pathlib import Path
 
 SVG = Path(__file__).parent
@@ -20,6 +20,7 @@ LENGTH, LONGEST = 4, 12  # squares; a snake that grew past LONGEST starts over a
 ROUNDS = 2  # how often one snake spreads over the whole block before the animation repeats
 CROWD = 3  # from this many snakes on, those leaving a portal rather join another one
 MOUTH, FLIGHT = (145, 195), .8  # where the cat roars in its picture; seconds a snake flies from there
+WAVES = [("#ff9a00", 14), ("#55d2b9", 10), ("#ffd23f", 8), ("#e1141a", 8), ("#ff9a00", 10), ("#55d2b9", 8), ("#ffd23f", 6), ("#ff9a00", 5)]  # colour, width
 CALM = 5.5  # seconds between two roars, about
 SHADES = [(154, 11, 16), (225, 20, 26), (240, 138, 128), (248, 204, 197)]  # head to tail
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
@@ -178,13 +179,13 @@ class Snake:
             snake.end, snake.to = end + ahead * PITCH / SPEED, to
 
 
-def spread(pieces, time, size, floor):
-    """One snake lands on the piece `floor` and splits at every corner, one of LENGTH into each direction.
+def spread(pieces, time, size, sides):
+    """A snake lands on each piece of `sides` and splits at every corner, one of LENGTH into each direction.
 
     Nobody gets lost: who enters a portal leaves another one at once, equally long, on a border
     nobody has been to or right behind another snake, which it joins. Snakes that run into each
     other join too. It ends when all borders are done and a single snake is left, in a portal.
-    Returns (snakes, portals, end, size of the last snake); the first "portal" is where it landed.
+    Returns (snakes, portals, end, size of the last snake); the first "portals" are where they landed.
     """
     ways = {}
     for a, b in pieces:
@@ -225,7 +226,9 @@ def spread(pieces, time, size, floor):
             fresh.discard(frozenset(piece))
         portals.append((now, spot, size))
 
-    leave(size, time, floor)
+    for side in sides:
+        leave(size, time, side)
+        size = LENGTH  # only the first one has been around before
     while True:
         now, _, event, snake, other = heapq.heappop(events)
         if snake.end != now:  # was cut short by a meeting
@@ -269,22 +272,22 @@ def animate(kind, frames, loop, mode="linear"):
             f'values="{";".join(v for _, v in frames)}" keyTimes="{";".join(f"{s / loop:.6g}" for s, _ in frames)}"/>')
 
 
-def snake(pieces, mouth):
-    """Returns (drawing, seconds at which the cat spits a snake out, length of the animation)."""
-    # it falls on the border below the mouth
-    floor = min((p for p in pieces if p[0][1] == p[1][1] > mouth[1] and p[0][0] <= mouth[0] <= p[1][0]), key=lambda p: p[0][1])
+def snake(pieces, mouth, sides):
+    """Returns (drawing, seconds at which the cat spits snakes out, length of the animation)."""
     snakes, portals, spits, flights, end, size = [], [], [], {}, .8, LENGTH
     for n in range(ROUNDS):
         while True:
-            more, doors, ended, left = spread(pieces, end + FLIGHT, size, floor)
-            # the last snake is spat out as the very first one again; now and then two miss each other for ages
+            more, doors, ended, left = spread(pieces, end + FLIGHT, size, sides)
+            # the last snake is spat out as one of the very first again; now and then two miss each other for ages
             if ended - end < 25 and (n < ROUNDS - 1 or left == LENGTH):
                 break
-        land = doors.pop(0)[1]
-        flights[more[0]] = [(end + FLIGHT * u, tuple(round(m + (g - m) * u - up * 4 * u * (1 - u)) for m, g, up in zip(mouth, land, (0, 90))))
+        for one, (_, land, _) in zip(more, doors[:len(sides)]):
+            rise = 90 if land[1] > mouth[1] else 30
+            flights[one] = [(end + FLIGHT * u, (round(mouth[0] + (land[0] - mouth[0]) * u),
+                                                round(mouth[1] + (land[1] - mouth[1]) * u - rise * 4 * u * (1 - u))))
                             for u in (i / 8 for i in range(8))]
         spits.append(end)
-        snakes, portals, end, size = snakes + more, portals + doors, ended, left
+        snakes, portals, end, size = snakes + more, portals + doors[len(sides):], ended, left
     loop = max(at + size * PITCH / SPEED for at, _, size in portals) + .5
     squares = []
     for snake in snakes:
@@ -319,7 +322,11 @@ def roars(spits, loop):
     return times
 
 
-def cat(times, loop):
+def cat(times, loop, w, h):
+    """Drawn from the corner of the picture, which is in the middle of a cell of w x h."""
+    left, top = (300 - w) / 2, (300 - h) / 2
+    reach = max(hypot(x - MOUTH[0], y - MOUTH[1]) for x in (left, left + w) for y in (top, top + h))
+
     def act(kind, steps, mode="linear"):
         return animate(kind, [(t + s, v) for t in times for s, v in steps], loop, mode)
 
@@ -328,9 +335,10 @@ def cat(times, loop):
     shake = [(i * .05 - .1, f"{x} {y}") for i, (x, y) in enumerate(
         [(0, 0), (-4, 2), (5, -3), (-5, -2), (4, 3), (-4, 2), (4, -2), (-3, -2), (3, 2), (-2, 1), (2, -1), (0, 0)])]
     waves = "".join(
-        f'<g opacity="0">{act("opacity", [(s, "0"), (s + .08, "1"), (s + .45, ".8"), (s + .8, "0")])}<g transform="scale(0)">'
-        f'{act("scale", [(s, ".1 .1"), (s + .8, "1 1"), (s + .81, "0 0")])}<circle r="165" fill="none" stroke="{color}" stroke-width="{9 - 2 * n}"/></g></g>'
-        for n, color in enumerate(("#ff9a00", "#55d2b9", "#ffd23f")) for s in [n * .16 - .1])
+        f'<g transform="scale(0)">{act("scale", [(s, ".06 .06"), (s + 1.2, "1 1"), (s + 1.21, "0 0")])}'
+        f'<circle r="{reach:.0f}" fill="none" stroke="{color}" stroke-width="{width}" opacity="0">'
+        f'{act("opacity", [(s, "0"), (s + .08, "1"), (s + .8, ".8"), (s + 1.2, "0")])}</circle></g>'
+        for n, (color, width) in enumerate(WAVES) for s in [n * .1 - .1])
     points = " ".join(f"{(98 if i % 2 else 76) * dx:.0f},{(46 if i % 2 else 31) * dy:.0f}" for i in range(28)
                       for dx, dy in [(cos(i * pi / 14), sin(i * pi / 14))])
     word = (f'<g transform="translate(214 62) rotate(9)"><g transform="scale(0)">'
@@ -339,7 +347,8 @@ def cat(times, loop):
             f'<text y="9" text-anchor="middle" textLength="124" lengthAdjust="spacingAndGlyphs" font-family="{FONT}" font-size="27" '
             f'font-weight="900" font-style="italic" fill="#e1141a">GRAAAW!</text></g></g>')
     return (f'<g>{act("translate", shake)}<g clip-path="url(#frame)"><g>{act("translate", film, "discrete")}<use href="#cats"/></g></g></g>'
-            f'<g transform="translate({MOUTH[0]} {MOUTH[1]})">{waves}</g>{word}')
+            f'<clipPath id="cell"><rect x="{left:g}" y="{top:g}" width="{w:g}" height="{h:g}"/></clipPath>'
+            f'<g clip-path="url(#cell)"><g transform="translate({MOUTH[0]} {MOUTH[1]})">{waves}</g></g>{word}')
 
 
 def page(rows, width):
@@ -352,11 +361,13 @@ def page(rows, width):
         for n, (_, draw) in enumerate(cells):
             if cells[n] is CAT:
                 corner = n * cell_w + (cell_w - 300) / 2, y + (h - 300) / 2
+                room = cell_w, h
+                ends = {(round(x), below) for x in (n * cell_w, (n + 1) * cell_w) for below in (y, y + h)}
             inside += f'<g transform="translate({n * cell_w:g} {y})">{draw(cell_w, h)}</g>'
         sizes.append((h, len(cells)))
         y += h
     pieces = borders(sizes, w)
-    journey, spits, loop = snake(pieces, (corner[0] + MOUTH[0], corner[1] + MOUTH[1]))
+    journey, spits, loop = snake(pieces, (corner[0] + MOUTH[0], corner[1] + MOUTH[1]), [p for p in pieces if ends.issuperset(p)])
     frames = base64.b64encode((SVG / "cat.webp").read_bytes()).decode()
     lines = "".join("M%g %gL%g %g" % (*a, *b) for a, b in pieces)
     still = "".join(f'<use href="#q" x="{60 - i * PITCH}" fill="rgb{SHADES[i]}"/>' for i in range(4))
@@ -373,7 +384,7 @@ def page(rows, width):
 <image id="cats" width="1800" height="1500" href="data:image/webp;base64,{frames}"/><clipPath id="frame"><rect width="300" height="300"/></clipPath>
 <g id="cat" clip-path="url(#frame)"><use href="#cats"/></g></defs>
 <g transform="translate({edge} {edge})"><rect class="paper" width="{w}" height="{y}"/>{inside}<path d="{joints}{lines}" fill="none" stroke="#8b949e" stroke-opacity=".5"/>
-<g class="moving"><g transform="translate({corner[0]:g} {corner[1]:g})">{cat(roars(spits, loop), loop)}</g>{journey}</g><g class="still">{still}</g></g>
+<g class="moving"><g transform="translate({corner[0]:g} {corner[1]:g})">{cat(roars(spits, loop), loop, *room)}</g>{journey}</g><g class="still">{still}</g></g>
 </svg>
 """
 
