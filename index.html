@@ -9,6 +9,7 @@
   #stage { position: fixed; inset: 0; }
   #stage > * { display: block; width: 100%; height: 100%; object-fit: cover; }
   .pupil, #Bubbles { transition: transform .15s ease-out; }
+  #cloud-front, #cloud-back { transition: transform .4s ease-out; }
   a { position: fixed; right: 20px; bottom: 16px; padding: 4px; color: #fff; font: 600 16px system-ui, sans-serif; }
 </style>
 </head>
@@ -29,6 +30,8 @@ async function start() {
 
   const pupils = svg.querySelectorAll('.pupil');
   const bubbles = svg.querySelector('#Bubbles');
+  // clouds drift with the gaze; the artwork overhangs the frame by 33 units, so stay below that
+  const clouds = [[svg.querySelector('#cloud-front'), 20], [svg.querySelector('#cloud-back'), 10]];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   addEventListener('pointermove', e => {
@@ -42,7 +45,12 @@ async function start() {
       pupil.style.animation = 'none';
       pupil.style.transform = look;
     }
-    if (!still.matches) bubbles.style.transform = `translate(${-dx / 30}px, ${-dy / 30}px)`;
+    if (still.matches) return;
+    bubbles.style.transform = `translate(${-dx / 30}px, ${-dy / 30}px)`;
+    for (const [cloud, range] of clouds) {
+      cloud.style.animation = 'none';
+      cloud.style.transform = `translate(${range * dx / reach}px, ${0.7 * range * dy / reach}px)`;
+    }
   });
 }
 start();
