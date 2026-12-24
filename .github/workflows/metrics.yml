@@ -65,6 +65,10 @@ jobs:
             hoàng cầu, hoàng văn cầu, Cau Hoang
           
 
+      # Put the fresh charts into the snake frames
+      - name: Redraw snake frames
+        run: git pull --ff-only && python3 svg/snake.py
+
       # Commit
       - name: Commit generated metrics
         uses: stefanzweifel/git-auto-commit-action@v4

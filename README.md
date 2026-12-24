@@ -7,7 +7,7 @@
   <sub>👀 Click the banner, move your cursor and pop the bubbles</sub>
 </p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-1.svg" alt="" width="100%"/></p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right.svg" alt="" width="100%"/></picture></p>
 
 <div align="center" style="margin: 30px 0;">
 
@@ -33,33 +33,21 @@
 
 🚀 I am currently **seeking opportunities** where I can further enhance my skills, contribute effectively, and progress toward becoming a well-rounded Software Engineer.
 
-<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-2.svg" alt="" width="100%"/></p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-left-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-left.svg" alt="" width="100%"/></picture></p>
 
-## 🙋‍♂️ ABOUT ME
-<table>
-  <tr>
-    <td width="60%" valign="top">
-        🎓 Bachelor of Software Engineering, University of Science - VNUHCM with GPA: 3.37/4.00
-        <br/> <br/>
-        💼 Currently working at Frontend Engineer Position (ReactJS, Angular, NextJS)
-        <br/> <br/>
-        📚🎓🧠 Actively expanding my skills in Backend development to become a full-stack software engineer, aiming to deliver complete, end-to-end solutions.
-        <br/> <br/>
-        <div align="center">
-            <a href="#">
-                    <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/metrics.plugin.reactions.svg"/>
-            </a>
-        </div>
-    </td>
-    <td width="40%" align="center" valign="middle">
-      <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/banner.gif" width="320" style="border-radius:15px;"/>
-    </td>
-  </tr>
-</table>
+<h3>🙋‍♂️ ABOUT ME<br/><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right.svg" alt="" width="100%"/></picture></h3>
 
-<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-3.svg" alt="" width="100%"/></p>
+<p align="center"><picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-about-dark-mobile.svg"/>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-about-light-mobile.svg"/>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-about-dark.svg"/>
+  <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-about-light.svg" width="100%" alt="🎓 Bachelor of Software Engineering, University of Science - VNUHCM with GPA: 3.37/4.00 💼 Currently working at Frontend Engineer Position (ReactJS, Angular, NextJS) 📚🎓🧠 Actively expanding my skills in Backend development to become a full-stack software engineer, aiming to deliver complete, end-to-end solutions."/>
+</picture></p>
 
-## </👨🏻‍💻> EXPERIENCE 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-left-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-left.svg" alt="" width="100%"/></picture></p>
+
+<h3>&lt;/👨🏻‍💻&gt; EXPERIENCE<br/><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right.svg" alt="" width="100%"/></picture></h3>
+
 &nbsp;&nbsp;&nbsp;&nbsp; Throughout my academic journey and professional work, I have actively engaged with a variety of technologies, gaining practical hands-on experience and a solid understanding of modern development practices. 
 
 &nbsp;&nbsp;&nbsp;&nbsp; The following technologies represent the areas in which I have applied my skills extensively:
@@ -79,20 +67,10 @@
 - <img src="https://img.shields.io/badge/DevOps & Tools-white?labelColor=black" alt="DevOps & Tools">
     <img src="https://img.shields.io/badge/-Git/Github -- Docker -- Postman -- Elasticsearch -- Jira -- Power BI -- Figma-grey" alt="Git/Github, Docker, Postman, Elasticsearch, Jira, Power BI, Figma">
 
-<table>
-    <tr>
-        <td width="50%" align="center" valign="middle">
-            <a href="#">
-                <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/metrics.plugin.isocalendar.svg"/>
-            </a>
-        </td>
-        <td width="50%" align="center" valign="middle">
-            <a href="#">
-                <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/metrics.plugin.wakatime.svg"/>
-            </a>
-        </td>
-    </tr>
-</table>
+<p align="center"><picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-charts-mobile.svg"/>
+  <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-charts.svg" width="100%" alt="Contribution calendar and WakaTime coding activity"/>
+</picture></p>
 
 <div align="center" valign="middle">
   <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/metrics.plugin.languages.indepth.svg" style="margin:0 auto; display:block;" />
@@ -100,27 +78,28 @@
 
 
 
-## 📂 PROJECTS HIGHLIGHT
-### Store Recommendation System
+<h3>📂 PROJECTS HIGHLIGHT<br/><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-left-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-left.svg" alt="" width="100%"/></picture></h3>
+
+#### Store Recommendation System
 > A personalized e-commerce recommendation system analyzing user behavior and store metrics. 
 - Role: Front-end & Team Leader 
 - Technologies: ReactJS, Tailwind CSS, ASP.NET Web API, PhoBERT, Elasticsearch. 
 - Algorithm: Neighborhood-based Collaborative Filtering, Content-based Filtering, Matrix Factorization.
 - Achievements: Designed database, developed language model, implemented key pages, led team meetings, and produced thesis & project posters.
 
-### Health Insurance Management System
+#### Health Insurance Management System
 > Web application to manage health insurance processes for customers and agents.
 - Role: Front-end & Business Analyst
 - Technologies: ReactJS, Tailwind CSS, ASP.NET Web API, EF Core. 
 - Achievements: Designed database, performed business analysis, developed core pages, and collaborated on API integration.
 
-### FinShark (Personal Finance Project)
+#### FinShark (Personal Finance Project)
 > A financial web platform for learning and hands-on experience with full-stack development. 
 - Role: Front-end | Backend
 - Technologies: ReactJS, TypeScript, .NET Core Web API, MS SQL Server. 
 - Achievements: Built front-end components, implemented back-end CRUD APIs, applied DI & Repository pattern, and followed professional Git workflow.
 
-<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-4.svg" alt="" width="100%"/></p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right-mobile.svg"/><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-right.svg" alt="" width="100%"/></picture></p>
 
 <div align="right" style="text-transform: uppercase">
     <h3 style="margin-right: 100px;">Work Journey So Far</h3>
