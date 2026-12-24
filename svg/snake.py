@@ -10,14 +10,15 @@ import heapq
 import json
 import random
 import re
+from dataclasses import dataclass, field
 from math import ceil
 from pathlib import Path
 
 SVG = Path(__file__).parent
 BLOCK, PITCH, SPEED = 12, 15, 140  # square size, distance between squares, px/s
 LENGTH, LONGEST = 4, 12  # squares; a snake that grew past LONGEST starts over at LENGTH
-ROUNDS = 3  # how often one snake spreads over the whole block before the animation repeats
-CROWD = 2  # with this many snakes about, only joined ones come back out of a portal
+ROUNDS = 2  # how often one snake spreads over the whole block before the animation repeats
+CROWD = 3  # from this many snakes on, those leaving a portal rather join another one
 SHADES = [(154, 11, 16), (225, 20, 26), (240, 138, 128), (248, 204, 197)]  # head to tail
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 CSS = (
@@ -159,12 +160,29 @@ def between(a, b, part):
     return round(a[0] + (b[0] - a[0]) * part), round(a[1] + (b[1] - a[1]) * part)
 
 
-def spread(pieces, time):
-    """One snake comes out of a portal and splits at every corner, one snake into each direction.
+@dataclass(eq=False)
+class Snake:
+    drawn: int  # squares of its own
+    start: float
+    origin: tuple
+    end: float
+    to: tuple
+    size: int = 0  # squares including those that joined behind
+    behind: list = field(default_factory=list)  # (snake, squares in front of it)
 
-    A border is only crawled once, so it ends: snakes that run into each other join in a portal and
-    come out on a border nobody has been to, and one sent where someone has been leaves by portal.
-    Returns (snakes, portals, end): snakes are [squares, head start, from, head end, to].
+    def cut(self, end, to):
+        self.end, self.to = end, to
+        for snake, ahead in self.behind:
+            snake.end, snake.to = end + ahead * PITCH / SPEED, to
+
+
+def spread(pieces, time, size=LENGTH):
+    """One snake comes out of a portal and splits at every corner, one of LENGTH into each direction.
+
+    Nobody gets lost: who enters a portal leaves another one at once, equally long, on a border
+    nobody has been to or right behind another snake, which it joins. Snakes that run into each
+    other join too. It ends when all borders are done and a single snake is left, in a portal.
+    Returns (snakes, portals, end, size of the last snake).
     """
     ways = {}
     for a, b in pieces:
@@ -172,47 +190,71 @@ def spread(pieces, time):
         ways.setdefault(b, []).append(a)
     fresh = {frozenset(p) for p in pieces}
     reached, on, snakes, portals, events = set(), {}, [], [], []
+    alive = []  # those leading the way; the ones behind them are part of them
 
-    def crawl(size, start, a, b, event):
-        snake = [size, start, a, start + distance(a, b) / SPEED, b]
+    def crawl(size, start, a, b, event=None):
+        snake = Snake(size, start, a, start + distance(a, b) / SPEED, b, size)
         snakes.append(snake)
-        heapq.heappush(events, (snake[3], len(snakes), event, snake))
+        if event:
+            alive.append(snake)
+            heapq.heappush(events, (snake.end, len(snakes), event, snake, None))
         return snake
 
-    def appear(size, now):
-        piece = random.choice(sorted(sorted(p) for p in fresh if distance(*p) > 120) or sorted(map(sorted, fresh)))
-        fresh.discard(frozenset(piece))
-        spot = between(*piece, random.uniform(.3, .7))
+    def leave(size, now):
+        """Out of a portal somewhere else."""
+        room = [s for s in alive if s.size <= LONGEST and s.end - now > .15
+                and (now - s.start) * SPEED - s.size * PITCH > 5]
+        if room and not (fresh and len(alive) < CROWD):
+            leader = min(room, key=lambda s: (s.size + size > LONGEST, random.random()))
+            passed = ((now - leader.start) * SPEED - leader.size * PITCH) / distance(leader.origin, leader.to)
+            spot = between(leader.origin, leader.to, passed)
+            leader.behind.append((crawl(size, now, spot, leader.to), leader.size))
+            leader.size += size
+        else:
+            choice = fresh or {frozenset(p) for p in pieces}
+            piece = random.choice(sorted(sorted(p) for p in choice if distance(*p) > 200) or sorted(map(sorted, choice)))
+            random.shuffle(piece)
+            spot = between(*piece, random.uniform(.15, .35))
+            ends = [p for p in piece if p not in reached]
+            if frozenset(piece) in fresh and ends:
+                on[frozenset(piece)] = crawl(size, now, spot, random.choice(ends), "corner")
+            else:
+                crawl(size, now, spot, between(spot, piece[1], random.uniform(.7, .9)), "portal")
+            fresh.discard(frozenset(piece))
         portals.append((now, spot, size))
-        on[frozenset(piece)] = crawl(size, now, spot, random.choice(piece), "corner")
 
-    appear(LENGTH, time)
-    while events:
-        now, _, event, snake = heapq.heappop(events)
-        size, _, origin, end, here = snake
-        if end != now:  # was cut short by a meeting
+    leave(size, time)
+    while True:
+        now, _, event, snake, other = heapq.heappop(events)
+        if snake.end != now:  # was cut short by a meeting
             continue
-        if event != "corner":
-            portals.append((now, here, size))
-            if fresh and (event == "meeting" or sum(s[1] <= now < s[3] for s in snakes) < CROWD):
-                appear(size if size <= LONGEST else LENGTH, now)
-        elif here not in reached:
+        here = snake.to
+        alive = [s for s in alive if s not in (snake, other)]
+        if event == "corner" and here not in reached:
             reached.add(here)
             for there in ways[here]:
                 piece = frozenset((here, there))
                 other = on.get(piece)
                 if piece in fresh:
                     fresh.discard(piece)
-                    on[piece] = crawl(size, now, here, there, "corner")
-                elif other and other[4] == here and other[3] > now:  # someone is coming: meet halfway
-                    gap = other[3] - now
-                    spot = between(here, other[2], gap * SPEED / 2 / distance(here, other[2]))
-                    other[3], other[4] = now + gap / 2, spot
-                    snakes.append([size, now, here, now + gap / 2, spot])
-                    heapq.heappush(events, (now + gap / 2, len(snakes), "meeting", [size + other[0], now, here, now + gap / 2, spot]))
+                    on[piece] = crawl(LENGTH, now, here, there, "corner")
+                elif other and other.to == here and other.end > now:  # someone is coming: meet halfway
+                    gap = (other.end - now) / 2
+                    spot = between(here, other.origin, gap * SPEED / distance(here, other.origin))
+                    other.cut(now + gap, spot)
+                    mine = crawl(LENGTH, now, here, spot)
+                    alive.append(mine)
+                    mine.end = now + gap
+                    heapq.heappush(events, (mine.end, len(snakes), "meeting", mine, other))
                 else:
-                    crawl(size, now, here, between(here, there, random.uniform(.25, .45)), "portal")
-    return snakes, portals, max(s[3] for s in snakes)
+                    crawl(LENGTH, now, here, between(here, there, random.uniform(.5, .8)), "portal")
+        else:
+            size = snake.size + (other.size if other else 0)
+            portals.append((now, here, size))
+            size = size if size <= LONGEST else LENGTH
+            if not fresh and not alive:
+                return snakes, portals, now, size
+            leave(size, now)
 
 
 def animate(kind, frames, loop):
@@ -224,13 +266,18 @@ def animate(kind, frames, loop):
 
 
 def snake(pieces):
-    snakes, portals, end = [], [], .8
-    for _ in range(ROUNDS):
-        more, doors, end = spread(pieces, end)
-        snakes, portals = snakes + more, portals + doors
+    snakes, portals, end, size = [], [], .8, LENGTH
+    for n in range(ROUNDS):
+        while True:
+            more, doors, ended, left = spread(pieces, end, size)
+            # the last snake comes out again as the very first one; now and then two miss each other for ages
+            if ended - end < 25 and (n < ROUNDS - 1 or left == LENGTH):
+                break
+        snakes, portals, end, size = snakes + more, portals + doors, ended, left
     loop = max(at + size * PITCH / SPEED for at, _, size in portals) + .5
     squares = []
-    for size, start, a, stop, b in snakes:
+    for snake in snakes:
+        size, start, a, stop, b = snake.drawn, snake.start, snake.origin, snake.end, snake.to
         for i in range(size):
             shade = i * 3 / (size - 1)
             low, high = SHADES[int(shade)], SHADES[min(3, int(shade) + 1)]
