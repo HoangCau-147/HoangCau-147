@@ -240,8 +240,9 @@ if __name__ == "__main__":
         [text("experience")],
         [chart("isocalendar"), chart("wakatime")],
         [chart("languages.indepth")],
-        [text("projects")],
-        [text("store"), text("health"), text("finshark")],
+        [text("projects", "store")],
+        [text("health")],
+        [text("finshark")],
         [text("closing", align="right")],
     ]
     mobile = [[cell] for row in desktop for cell in row]
