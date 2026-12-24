@@ -1,157 +1,183 @@
-"""Draws the README's rules and frames with a lego snake crawling on them. Run: python svg/snake.py
+"""Draws the profile as one bordered block with a snake crawling on its borders. Run: python svg/snake.py
 
-GitHub allows nothing on top of its own borders, so the README uses these drawn ones instead.
-The metrics workflow runs this daily to put the fresh charts into the frames.
+GitHub allows nothing on top of a README, so text, charts and snake share one image. The text is
+read from the "Text version" of README.md, between <!-- name --> and <!-- /name -->: edit it there.
+The metrics workflow runs this on every push and daily, so the image follows the text and charts.
 """
 import base64
 import re
+from math import ceil
 from pathlib import Path
 
 SVG = Path(__file__).parent
-BRICK, SPEED = 14, 110  # block size and speed, in px and px/s
-EDGE = 10  # room around a border for the snake to stick out
-CORAL, TEAL = ("#f8654a", "#ff967f", "#b83c25"), ("#00be9e", "#55d2b9", "#007f69")
-
-# Keep in step with the alt text of the About frame in README.md
-ABOUT = [
-    "🎓 Bachelor of Software Engineering, University of Science - VNUHCM with GPA: 3.37/4.00",
-    "💼 Currently working at Frontend Engineer Position (ReactJS, Angular, NextJS)",
-    "📚🎓🧠 Actively expanding my skills in Backend development to become a full-stack software engineer, "
-    "aiming to deliver complete, end-to-end solutions.",
-]
-
-
-def length(route):
-    return sum(abs(x2 - x) + abs(y2 - y) for (x, y), (x2, y2) in zip(route, route[1:]))
+EDGE = 8  # room around the block for the snake to stick out
+BLOCK, PITCH, SPEED = 12, 15, 150  # square size, distance between squares, px/s
+LENGTH, LONGEST = 4, 12  # squares; a snake that grew to LONGEST starts over at LENGTH
+SHADES = [(154, 11, 16), (225, 20, 26), (240, 138, 128), (248, 204, 197)]  # head to tail
+FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+CSS = (
+    "h3{font-size:19px;margin:0 0 12px}h4{font-size:15px;margin:0 0 10px}p,ul,blockquote{margin:0 0 12px}"
+    "ul{padding-left:18px}li{margin-bottom:5px}blockquote{border-left:3px solid #8b949e80;padding-left:10px;color:#7d8590}"
+    "kbd{font:12px/1 " + FONT + ";display:inline-block;padding:4px 7px;margin:2px 0;border-radius:5px;background:#8b949e30}"
+)
 
 
-def at(route, distance):
-    for (x, y), (x2, y2) in zip(route, route[1:]):
-        step = abs(x2 - x) + abs(y2 - y)
-        if distance <= step:
-            return x + (x2 - x) * distance / step, y + (y2 - y) * distance / step
-        distance -= step
-    raise ValueError("beyond the end of the route")
+# --- content -------------------------------------------------------------------------------
+
+def section(name):
+    readme = (SVG.parent / "README.md").read_text(encoding="utf-8")
+    found = re.search(rf"<!-- {name} -->(.*?)<!-- /{name} -->", readme, re.S)
+    assert found, f"README.md has lost its <!-- {name} --> section"
+    return found[1].strip().replace("&nbsp;", "&#160;")
 
 
-def path(route):
-    return "M" + "L".join(f"{x:g} {y:g}" for x, y in route)
+def text_height(html, width):
+    """Room the text needs. Generous, because every visitor's fonts differ a little."""
+    total = 0
+    for tag, body in re.findall(r"<(h3|h4|p|li|blockquote)[^>]*>(.*?)</\1>", html, re.S):
+        size, margin = {"h3": (19, 12), "h4": (15, 10), "li": (14, 5)}.get(tag, (14, 12))
+        chars = len(re.sub(r"<[^>]+>|&#160;", "", re.sub(r"\s+", " ", body))) + 1.2 * body.count("<kbd>")
+        room = width - (18 if tag == "li" else 0)
+        total += ceil(chars * size * .56 / room) * (27 if "<kbd>" in body else size * 1.5) + margin
+    return total
 
 
-def snake(front, back, trunk, rest):
-    """Six blocks looping over a route. The back three take their own way after `trunk` px."""
-    total = length(front)
-    assert abs(total - length(back)) < 1e-6, "both halves must be equally long to meet again"
-    seconds = total / SPEED
-    moving = still = ""
-    for i in reversed(range(6)):  # head last, so it is painted on top
-        half = i // 3
-        timing = f'dur="{seconds:.3f}s" begin="{i * BRICK / SPEED - seconds:.3f}s" repeatCount="indefinite"'
-        motion = f'<animateMotion {timing} calcMode="linear" path="{path((front, back)[half])}"'
-        brick, eyes = f'<use href="#b{half}"/>', ""
-        if i == 0 or (i == 3 and trunk < total):  # the back half has a face only while on its own
-            blink = half and (f'<animate attributeName="opacity" {timing} calcMode="discrete" '
-                              f'values="0;1" keyTimes="0;{trunk / total:.4f}"/>') or ""
-            eyes = f'<g>{motion} rotate="auto"/><g><use href="#e"/>{blink}</g></g>'
-        moving += f"<g>{brick}{motion}/></g>{eyes}"
-        x, y = at(front, rest - i * BRICK)
-        face = "" if i else '<use href="#e"/>'
-        still += f'<g transform="translate({x:g} {y:g})">{brick}{face}</g>'
-    return f'<g class="moving">{moving}</g><g class="still">{still}</g>'
+def text(*names, valign="start"):
+    html = "".join(section(n) for n in names)
+
+    def draw(w, h, color):
+        return (f'<foreignObject x="14" y="0" width="{w - 28}" height="{h}"><div xmlns="http://www.w3.org/1999/xhtml" '
+                f'class="t" style="color:{color};height:{h}px;justify-content:{valign}"><div>{html}</div></div></foreignObject>')
+    return lambda w: text_height(html, w - 28) + 34, draw
 
 
-def document(width, height, content):
-    r = BRICK / 2
-    bricks = "".join(
-        f'<g id="b{n}"><rect x="{-r}" y="{-r}" width="{BRICK}" height="{BRICK}" rx="2.7" fill="{dark}"/>'
-        f'<rect x="{-r}" y="{-r}" width="{BRICK}" height="{BRICK - 1.7}" rx="2.7" fill="{base}"/>'
-        f'<circle cy=".3" r="3.7" fill="{dark}"/><circle cy="-.8" r="3.7" fill="{light}"/></g>'
-        for n, (base, light, dark) in enumerate((CORAL, TEAL)))
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
-<style>.still{{display:none}}@media (prefers-reduced-motion:reduce){{.moving{{display:none}}.still{{display:inline}}}}</style>
-<defs>
-{bricks}
-<g id="e"><path d="M1.3-3.6h0M1.3 3.6h0" stroke="#fff" stroke-width="5.3" stroke-linecap="round"/><path d="M2.4-3.6h0M2.4 3.6h0" stroke="#231f20" stroke-width="2.7" stroke-linecap="round"/></g>
-</defs>
-{content}
+def image(content, kind, width, height):
+    data = base64.b64encode(content).decode()
+
+    def scale(w):
+        return min(1, (w - 24) / width)
+
+    def draw(w, h, color):
+        k = scale(w)
+        return (f'<image transform="translate({(w - width * k) / 2:g} {(h - height * k) / 2:g}) scale({k:g})" '
+                f'width="{width}" height="{height}" href="data:image/{kind};base64,{data}"/>')
+    return lambda w: height * scale(w) + 28, draw
+
+
+def chart(name):
+    svg = (SVG / f"metrics.plugin.{name}.svg").read_text(encoding="utf-8")
+    width, height = map(int, re.search(r'<svg[^>]* width="(\d+)" height="(\d+)"', svg).groups())
+    return image(without_filters(svg).encode(), "svg+xml", width, height)
+
+
+def without_filters(svg):
+    """Paint the calendar's shaded sides directly: its 372 filters slow Firefox down to 8 fps."""
+    slopes = dict(re.findall(r'<filter id="(\w+)">.*?slope="([\d.]+)"', svg, re.S))
+
+    def shaded(match):
+        def channel(value):  # SVG filters work on linear light, not on sRGB values
+            c = int(value, 16) / 255
+            c = (c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) * float(slopes[match[2]])
+            return round(255 * (c * 12.92 if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055))
+        return 'fill="#' + "".join(f"{channel(match[1][n:n + 2]):02x}" for n in (0, 2, 4)) + '"'
+    return re.sub(r'fill="#([0-9a-f]{6})" filter="url\(#(\w+)\)"', shaded, svg)
+
+
+def below(top, bottom):
+    def draw(w, h, color):
+        split = h - bottom[0](w)
+        return top[1](w, split, color) + f'<g transform="translate(0 {split:g})">{bottom[1](w, h - split, color)}</g>'
+    return lambda w: top[0](w) + bottom[0](w), draw
+
+
+# --- borders and snake ---------------------------------------------------------------------
+
+def borders(rows, width):
+    """Every piece of border as (start, end), always rightwards or downwards.
+
+    So all ways between two corners are equally long, and snakes that part always meet again.
+    """
+    columns = {0: {0, width}}
+    y = 0
+    for height, count in rows:
+        inner = {round(width * n / count) for n in range(count + 1)}
+        columns[y] = columns.get(y, set()) | inner
+        y += height
+        columns[y] = inner
+    pieces = [((a, y), (b, y)) for y, xs in columns.items() for a, b in zip(sorted(xs), sorted(xs)[1:])]
+    y = 0
+    for height, count in rows:
+        pieces += [((round(width * n / count), y), (round(width * n / count), y + height)) for n in range(count + 1)]
+        y += height
+    return sorted(pieces, key=lambda p: sum(p[0]))
+
+
+def snake(pieces):
+    arriving, length = {}, {}
+    for start, end in pieces:
+        snakes = arriving.get(start, [LENGTH])
+        grown = max(snakes) + LENGTH * (len(snakes) > 1)
+        length[start, end] = LENGTH if grown > LONGEST else grown
+        arriving.setdefault(end, []).append(length[start, end])
+    loop = (max(sum(end) for _, end in pieces) + LONGEST * PITCH) / SPEED + .6
+    out = []
+    for (start, end), squares in length.items():
+        for i in range(squares):
+            begin, finish = ((sum(p) + i * PITCH) / SPEED / loop for p in (start, end))
+            a, b = ("%g %g" % p for p in (start, end))
+            shade = i * 3 / (squares - 1)
+            low, high = SHADES[int(shade)], SHADES[min(3, int(shade) + 1)]
+            color = "#" + "".join(f"{round(x + (y - x) * (shade % 1)):02x}" for x, y in zip(low, high))
+            out.append((i, f'<use href="#q" x="-99" fill="{color}"><animateTransform attributeName="transform" type="translate" '
+                           f'dur="{loop:.2f}s" repeatCount="indefinite" values="0 0;0 0;{shift(a)};{shift(b)};0 0;0 0" '
+                           f'keyTimes="0;{begin:.5f};{begin:.5f};{finish:.5f};{finish:.5f};1"/></use>'))
+    # heads last, so they are painted on top
+    return "".join(square for _, square in sorted(out, key=lambda s: -s[0]))
+
+
+def shift(point):
+    x, y = point.split()
+    return f"{float(x) + 99:g} {y}"
+
+
+def page(rows, width, color):
+    w = width - 2 * EDGE
+    inside, sizes, y = "", [], 0
+    for cells in rows:
+        cell_w = w / len(cells)
+        h = ceil(max(measure(cell_w) for measure, _ in cells))
+        for n, (_, draw) in enumerate(cells):
+            inside += f'<g transform="translate({n * cell_w:g} {y})">{draw(cell_w, h, color)}</g>'
+        sizes.append((h, len(cells)))
+        y += h
+    pieces = borders(sizes, w)
+    lines = "".join("M%g %gL%g %g" % (*a, *b) for a, b in pieces)
+    still = "".join(f'<use href="#q" x="{60 - i * PITCH}" fill="rgb{SHADES[i]}"/>' for i in range(4))
+    r = BLOCK / 2
+    # carry the borders of the four contact cells above down to the block
+    joints = "".join(f"M{x} 0V{-EDGE}" for x in (0, *(width * n // 4 - EDGE for n in (1, 2, 3)), w))
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y + 2 * EDGE}" viewBox="0 0 {width} {y + 2 * EDGE}" preserveAspectRatio="none">
+<style>.t{{font:14px/1.5 {FONT};display:flex;flex-direction:column;padding:14px 0;box-sizing:border-box}}{CSS}
+.still{{display:none}}@media (prefers-reduced-motion:reduce){{.moving{{display:none}}.still{{display:inline}}}}</style>
+<defs><rect id="q" x="{-r}" y="{-r}" width="{BLOCK}" height="{BLOCK}" rx="2.5"/></defs>
+<g transform="translate({EDGE} {EDGE})">{inside}<path d="{joints}{lines}" fill="none" stroke="#8b949e" stroke-opacity=".5"/>
+<g class="moving">{snake(pieces)}</g><g class="still">{still}</g></g>
 </svg>
 """
 
 
-def border(d):
-    return f'<path d="{d}" fill="none" stroke="#8b949e" stroke-opacity=".5"/>'
-
-
-def rule(width, leftwards):
-    y = EDGE
-    # runs on past the edge until the tail is out, then starts over on the other side
-    route = [(-BRICK, y), (width + 6 * BRICK, y)]
-    if leftwards:
-        route = [(width - x, y) for x, y in route]
-    return document(width, 2 * EDGE, border(f"M0 {y}H{width}") +
-                    snake(route, route, length(route), width * .4))
-
-
-def frame(cell_w, cell_h, cells, stacked):
-    """Two equal cells. The snake follows the divider, splits at its end and joins at its start."""
-    w, h = (cell_w, 2 * cell_h) if stacked else (2 * cell_w, cell_h)
-    if stacked:
-        trunk, half = [(0, cell_h), (w, cell_h)], [(w, 0), (0, 0), (0, cell_h)]
-        other = [(x, h - y) for x, y in half]
-    else:
-        trunk, half = [(cell_w, h), (cell_w, 0)], [(0, 0), (0, h), (cell_w, h)]
-        other = [(w - x, y) for x, y in half]
-    inside = "".join(f'<g transform="translate({0 if stacked else n * cell_w} {n * cell_h if stacked else 0})">{c}</g>'
-                     for n, c in enumerate(cells))
-    lines = border(f"M0 0H{w}V{h}H0z{path(trunk)}")
-    return document(w + 2 * EDGE, h + 2 * EDGE, f'<g transform="translate({EDGE} {EDGE})">{inside}{lines}'
-                    f'{snake(trunk + half, trunk + other, length(trunk), length(trunk) * .7)}</g>')
-
-
-def picture(name, kind, x, y, width, height, scale=1):
-    data = base64.b64encode((SVG / name).read_bytes()).decode()
-    return (f'<image transform="translate({x:g} {y:g}) scale({scale:g})" width="{width}" height="{height}" '
-            f'href="data:image/{kind};base64,{data}"/>')
-
-
-def chart(name, cell_w, top=None, cell_h=None):
-    """A metrics chart fitted to the cell's width, at `top` or centred. Returns (svg, height)."""
-    name = f"metrics.plugin.{name}.svg"
-    size = re.search(r'<svg[^>]* width="(\d+)" height="(\d+)"', (SVG / name).read_text(encoding="utf-8"))
-    width, height = map(int, size.groups())
-    scale = min(1, (cell_w - 24) / width)
-    y = (cell_h - height * scale) / 2 if top is None else top
-    return picture(name, "svg+xml", (cell_w - width * scale) / 2, y, width, height, scale), height * scale
-
-
-def about(cell_w, stacked, color):
-    text_h = 236 if stacked else 222
-    reactions, reactions_h = chart("reactions", cell_w, text_h)
-    cell_h = round(max(text_h + reactions_h + 12, 312))
-    lines = "".join(f'<p style="margin:0 0 16px">{p}</p>' for p in ABOUT)
-    text = (f'<foreignObject x="14" y="14" width="{cell_w - 28}" height="{text_h - 14}"><div xmlns="http://www.w3.org/1999/xhtml" '
-            f'style="font:14px/1.5 -apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Noto Sans\',Helvetica,Arial,sans-serif;color:{color}">'
-            f'{lines}</div></foreignObject>')
-    cat = picture("../banner.gif", "gif", (cell_w - 280) / 2, (cell_h - 280) / 2, 280, 280)
-    return frame(cell_w, cell_h, [text + reactions, cat], stacked)
-
-
-def charts(cell_w, stacked):
-    names = "isocalendar", "wakatime"
-    cell_h = round(max(chart(n, cell_w, 0)[1] for n in names) + 32)
-    return frame(cell_w, cell_h, [chart(n, cell_w, cell_h=cell_h)[0] for n in names], stacked)
-
-
 if __name__ == "__main__":
-    for suffix, width in ("", 846), ("-mobile", 360):
-        stacked = bool(suffix)
-        cell = width - 2 * EDGE if stacked else width // 2 - EDGE
-        files = {
-            "right": rule(width, False),
-            "left": rule(width, True),
-            "about-light": about(cell, stacked, "#1f2328"),
-            "about-dark": about(cell, stacked, "#f0f6fc"),
-            "charts": charts(cell, stacked),
-        }
-        for name, content in files.items():
-            (SVG / f"snake-{name}{suffix}.svg").write_text(content, encoding="utf-8", newline="\n")
+    cat = image((SVG.parent / "banner.gif").read_bytes(), "gif", 300, 300)
+    desktop = [
+        [text("intro")],
+        [below(text("about"), chart("reactions")), cat],
+        [text("experience")],
+        [chart("isocalendar"), chart("wakatime")],
+        [text("projects", valign="center")],
+        [text("store"), text("health"), text("finshark")],
+        [chart("languages.indepth"), text("closing", valign="center")],
+    ]
+    mobile = [[cell] for row in desktop for cell in row]
+    for theme, ink in ("light", "#1f2328"), ("dark", "#f0f6fc"):
+        for suffix, layout, wide in ("", desktop, 848), ("-mobile", mobile, 360):
+            (SVG / f"snake-{theme}{suffix}.svg").write_text(page(layout, wide, ink), encoding="utf-8", newline="\n")
