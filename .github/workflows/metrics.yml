@@ -5,6 +5,10 @@ on:
   push:
     branches: ["main", "master"]
   workflow_dispatch:
+# overlapping runs overwrite each other's charts and fail
+concurrency:
+  group: metrics
+  cancel-in-progress: true
 jobs:
   github-metrics:
     runs-on: ubuntu-latest
@@ -67,10 +71,12 @@ jobs:
 
       # Put the fresh charts into the snake frames
       - name: Redraw snake frames
+        if: ${{ !cancelled() }}
         run: git pull --ff-only && python3 svg/snake.py
 
       # Commit
       - name: Commit generated metrics
+        if: ${{ !cancelled() }}
         uses: stefanzweifel/git-auto-commit-action@v4
         with:
           commit_message: "chore: update metrics"
