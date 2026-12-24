@@ -1,7 +1,7 @@
 """Draws the profile as one bordered block with a snake crawling on its borders. Run: python svg/snake.py
 
 GitHub allows nothing on top of a README, so text, charts and snake share one image. The text is
-read from the "Text version" of README.md, between <!-- name --> and <!-- /name -->: edit it there.
+read from profile.html, between <!-- name --> and <!-- /name -->: edit it there.
 The metrics workflow runs this on every push and daily, so the image follows the text and charts,
 and the snake gets a new random journey each time (an SVG in a README cannot roll dice itself).
 """
@@ -13,7 +13,6 @@ from math import ceil
 from pathlib import Path
 
 SVG = Path(__file__).parent
-EDGE = 8  # room around the block for the snake to stick out
 BLOCK, PITCH, SPEED = 12, 15, 140  # square size, distance between squares, px/s
 LENGTH, LONGEST = 4, 12  # squares; a snake that grew past LONGEST starts over at LENGTH
 ROUNDS = 3  # how often one snake spreads over the whole block before the animation repeats
@@ -30,9 +29,9 @@ CSS = (
 # --- content -------------------------------------------------------------------------------
 
 def section(name):
-    readme = (SVG.parent / "README.md").read_text(encoding="utf-8")
-    found = re.search(rf"<!-- {name} -->(.*?)<!-- /{name} -->", readme, re.S)
-    assert found, f"README.md has lost its <!-- {name} --> section"
+    profile = (SVG / "profile.html").read_text(encoding="utf-8")
+    found = re.search(rf"<!-- {name} -->(.*?)<!-- /{name} -->", profile, re.S)
+    assert found, f"profile.html has lost its <!-- {name} --> section"
     return found[1].strip().replace("&nbsp;", "&#160;")
 
 
@@ -186,7 +185,7 @@ def snake(pieces):
     for _ in range(ROUNDS):
         more, doors, end = spread(pieces, end)
         snakes, portals = snakes + more, portals + doors
-    loop = end + LONGEST * PITCH / SPEED + .5
+    loop = max(at + size * PITCH / SPEED for at, _, size in portals) + .5
     squares = []
     for size, start, a, stop, b in snakes:
         for i in range(size):
@@ -204,7 +203,8 @@ def snake(pieces):
 
 
 def page(rows, width):
-    w = width - 2 * EDGE
+    edge = width // 60  # room for the snake to stick out; the banner in README.md has the same margin
+    w = width - 2 * edge
     inside, sizes, y = "", [], 0
     for cells in rows:
         cell_w = w / len(cells)
@@ -218,15 +218,15 @@ def page(rows, width):
     still = "".join(f'<use href="#q" x="{60 - i * PITCH}" fill="rgb{SHADES[i]}"/>' for i in range(4))
     r = BLOCK / 2
     # carry the borders of the four contact cells above down to the block
-    joints = "".join(f"M{x} 0V{-EDGE}" for x in (0, *(width * n // 4 - EDGE for n in (1, 2, 3)), w))
+    joints = "".join(f"M{x} 0V{-edge}" for x in (0, *(width * n // 4 - edge for n in (1, 2, 3)), w))
     # ink and paper switch together, so the text stays readable even if the page around has the other theme
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y + 2 * EDGE}" viewBox="0 0 {width} {y + 2 * EDGE}" preserveAspectRatio="none">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y + 2 * edge}" viewBox="0 0 {width} {y + 2 * edge}" preserveAspectRatio="none">
 <style>svg{{--ink:#1f2328;--dim:#59636e;--paper:#fff}}@media (prefers-color-scheme:dark){{svg{{--ink:#f0f6fc;--dim:#9198a1;--paper:#0d1117}}}}
 .paper{{fill:var(--paper)}}.t{{color:var(--ink);font:14px/1.5 {FONT};padding:14px 0;box-sizing:border-box}}{CSS}
 .still{{display:none}}@media (prefers-reduced-motion:reduce){{.moving{{display:none}}.still{{display:inline}}}}</style>
 <defs><rect id="q" x="{-r}" y="{-r}" width="{BLOCK}" height="{BLOCK}" rx="2.5"/>
 <g id="p"><circle r="7" fill="#231f20" stroke="#7460f0" stroke-width="2"/><circle r="3.5" fill="none" stroke="#55d2b9" stroke-width="1.5"/></g></defs>
-<g transform="translate({EDGE} {EDGE})"><rect class="paper" width="{w}" height="{y}"/>{inside}<path d="{joints}{lines}" fill="none" stroke="#8b949e" stroke-opacity=".5"/>
+<g transform="translate({edge} {edge})"><rect class="paper" width="{w}" height="{y}"/>{inside}<path d="{joints}{lines}" fill="none" stroke="#8b949e" stroke-opacity=".5"/>
 <g class="moving">{snake(pieces)}</g><g class="still">{still}</g></g>
 </svg>
 """
@@ -245,5 +245,5 @@ if __name__ == "__main__":
         [text("closing", align="right")],
     ]
     mobile = [[cell] for row in desktop for cell in row]
-    for name, layout, width in ("snake", desktop, 848), ("snake-mobile", mobile, 360):
+    for name, layout, width in ("snake", desktop, 840), ("snake-mobile", mobile, 360):
         (SVG / f"{name}.svg").write_text(page(layout, width), encoding="utf-8", newline="\n")
