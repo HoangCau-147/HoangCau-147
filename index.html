@@ -8,8 +8,8 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #7360f0; }
   #stage { position: fixed; inset: 0; }
   #stage > * { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .pupil, #Bubbles { transition: transform .15s ease-out; }
-  #words, #character, #cloud-front, #cloud-back { transition: transform .4s ease-out; }
+  .pupil { transition: transform .15s ease-out; }
+  #words, #greeting, #character, #cloud-front, #cloud-back, #Bubbles { transition: transform .4s ease-out; }
   a { position: fixed; right: 20px; bottom: 16px; padding: 4px; color: #fff; font: 600 16px system-ui, sans-serif; }
 </style>
 </head>
@@ -29,9 +29,12 @@ async function start() {
   stage.replaceChildren(svg);
 
   const pupils = svg.querySelectorAll('.pupil');
-  const bubbles = svg.querySelector('#Bubbles');
-  // the background drifts with the gaze and the character against it, for depth; the front clouds overhang the frame by 33 units, so stay below that
-  const layers = [['#cloud-front', 24], ['#cloud-back', 16], ['#words', 10], ['#character', -12]].map(([id, range]) => [svg.querySelector(id), range]);
+  // the background drifts with the gaze, the character and bubbles against it, for depth
+  // max travel in SVG units: the clouds and shirt are drawn past the frame for this, extend them before going higher
+  const layers = [
+    ['#cloud-front', 48], ['#cloud-back', 34], ['#words', 24], ['#greeting', 10],
+    ['#character', -24], ['#Bubbles', -36],
+  ].map(([id, range]) => [svg.querySelector(id), range]);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   addEventListener('pointermove', e => {
@@ -46,10 +49,10 @@ async function start() {
       pupil.style.transform = look;
     }
     if (still.matches) return;
-    bubbles.style.transform = `translate(${-dx / 30}px, ${-dy / 30}px)`;
+    const nx = 2 * e.clientX / innerWidth - 1, ny = 2 * e.clientY / innerHeight - 1; // -1..1 across the screen
     for (const [layer, range] of layers) {
       layer.style.animation = 'none';
-      layer.style.transform = `translate(${range * dx / reach}px, ${0.7 * range * dy / reach}px)`;
+      layer.style.transform = `translate(${range * nx}px, ${0.7 * range * ny}px)`;
     }
   });
 }
