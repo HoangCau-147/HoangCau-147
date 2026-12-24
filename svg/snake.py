@@ -47,12 +47,12 @@ def text_height(html, width):
     return total
 
 
-def text(*names, valign="start"):
+def text(*names, align="left"):
     html = "".join(section(n) for n in names)
 
     def draw(w, h):
         return (f'<foreignObject x="14" y="0" width="{w - 28}" height="{h}"><div xmlns="http://www.w3.org/1999/xhtml" '
-                f'class="t" style="height:{h}px;justify-content:{valign}"><div>{html}</div></div></foreignObject>')
+                f'class="t" style="height:{h}px;text-align:{align}"><div>{html}</div></div></foreignObject>')
     return lambda w: text_height(html, w - 28) + 34, draw
 
 
@@ -222,7 +222,7 @@ def page(rows, width):
     # ink and paper switch together, so the text stays readable even if the page around has the other theme
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y + 2 * EDGE}" viewBox="0 0 {width} {y + 2 * EDGE}" preserveAspectRatio="none">
 <style>svg{{--ink:#1f2328;--dim:#59636e;--paper:#fff}}@media (prefers-color-scheme:dark){{svg{{--ink:#f0f6fc;--dim:#9198a1;--paper:#0d1117}}}}
-.paper{{fill:var(--paper)}}.t{{color:var(--ink);font:14px/1.5 {FONT};display:flex;flex-direction:column;padding:14px 0;box-sizing:border-box}}{CSS}
+.paper{{fill:var(--paper)}}.t{{color:var(--ink);font:14px/1.5 {FONT};padding:14px 0;box-sizing:border-box}}{CSS}
 .still{{display:none}}@media (prefers-reduced-motion:reduce){{.moving{{display:none}}.still{{display:inline}}}}</style>
 <defs><rect id="q" x="{-r}" y="{-r}" width="{BLOCK}" height="{BLOCK}" rx="2.5"/>
 <g id="p"><circle r="7" fill="#231f20" stroke="#7460f0" stroke-width="2"/><circle r="3.5" fill="none" stroke="#55d2b9" stroke-width="1.5"/></g></defs>
@@ -239,9 +239,11 @@ if __name__ == "__main__":
         [below(text("about"), chart("reactions")), cat],
         [text("experience")],
         [chart("isocalendar"), chart("wakatime")],
-        [text("projects", valign="center")],
-        [text("store"), text("health"), text("finshark")],
-        [chart("languages.indepth"), text("closing", valign="center")],
+        [chart("languages.indepth")],
+        [text("projects", "store")],
+        [text("health")],
+        [text("finshark")],
+        [text("closing", align="right")],
     ]
     mobile = [[cell] for row in desktop for cell in row]
     for name, layout, width in ("snake", desktop, 848), ("snake-mobile", mobile, 360):
