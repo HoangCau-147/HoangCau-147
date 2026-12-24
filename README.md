@@ -1,6 +1,10 @@
 <!-- BANNER-->
 <p align="center">
-  <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/banner.svg" alt="banner"/>
+  <a href="https://hoangcau-147.github.io/HoangCau-147/">
+    <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/banner-live.svg" alt="Hey, I'm Hoang Cau"/>
+  </a>
+  <br/>
+  <sub>👀 Click the banner and move your cursor</sub>
 </p>
 
 ---

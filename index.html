@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoang Cau</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #7360f0; }
+  #stage { position: fixed; inset: 0; }
+  #stage > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pupil, #Bubbles { transition: transform .15s ease-out; }
+  a { position: fixed; right: 20px; bottom: 16px; padding: 4px; color: #fff; font: 600 16px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main id="stage"><img src="svg/banner-live.svg" alt="Hey, I'm Hoang Cau"></main>
+<a href="https://github.com/HoangCau-147">GitHub profile</a>
+<script>
+const stage = document.getElementById('stage');
+
+async function start() {
+  const res = await fetch('svg/banner-live.svg');
+  if (!res.ok) return; // the self-animating <img> stays in place
+  const svg = new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement;
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', "Hey, I'm Hoang Cau");
+  stage.replaceChildren(svg);
+
+  const pupils = svg.querySelectorAll('.pupil');
+  const bubbles = svg.querySelector('#Bubbles');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  addEventListener('pointermove', e => {
+    // cursor in SVG units, relative to the point between the eyes
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const dx = p.x - 444, dy = p.y - 260;
+    const reach = Math.max(Math.hypot(dx, dy), 120);
+    // -6.5: the artwork's pupils sit right of centre; 6 x 8 keeps them inside the eye whites
+    const look = `translate(${-6.5 + 6 * dx / reach}px, ${8 * dy / reach}px)`;
+    for (const pupil of pupils) {
+      pupil.style.animation = 'none';
+      pupil.style.transform = look;
+    }
+    if (!still.matches) bubbles.style.transform = `translate(${-dx / 30}px, ${-dy / 30}px)`;
+  });
+}
+start();
+</script>
+</body>
+</html>
