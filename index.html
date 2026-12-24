@@ -10,11 +10,13 @@
   #stage > * { display: block; width: 100%; height: 100%; object-fit: cover; }
   .pupil { transition: transform .15s ease-out; }
   #words, #character, #cloud-front, #cloud-back, #Bubbles { transition: transform .4s ease-out; }
+  .bubble, #character { cursor: pointer; }
+  .bubble, .pupil { transform-box: fill-box; transform-origin: center; }
   a { position: fixed; right: 20px; bottom: 16px; padding: 4px; color: #fff; font: 600 16px system-ui, sans-serif; }
 </style>
 </head>
 <body>
-<main id="stage"><img src="svg/banner-live.svg" alt="Hey, I'm Hoang Cau"></main>
+<main id="stage"><img src="svg/banner-live.svg" alt="Hey, I'm Hoang Cau. Frontend Engineer: React, Angular, Next.js. Open to work."></main>
 <a href="https://github.com/HoangCau-147">GitHub profile</a>
 <script>
 const stage = document.getElementById('stage');
@@ -25,7 +27,7 @@ async function start() {
   const svg = new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement;
   svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', "Hey, I'm Hoang Cau");
+  svg.setAttribute('aria-label', "Hey, I'm Hoang Cau. Frontend Engineer: React, Angular, Next.js. Open to work.");
   stage.replaceChildren(svg);
 
   const pupils = svg.querySelectorAll('.pupil');
@@ -55,6 +57,36 @@ async function start() {
       layer.style.transform = `translate(${range * nx}px, ${0.7 * range * ny}px)`;
     }
   });
+
+  // `scale` and `translate` are used here because `transform` already carries the parallax, float and blink
+  svg.addEventListener('click', e => {
+    if (still.matches) return;
+    const bubble = e.target.closest('.bubble');
+    if (bubble) return pop(bubble);
+    if (e.target.closest('#character')) startle(svg);
+  });
+}
+
+function pop(bubble) {
+  if (bubble.dataset.popped) return;
+  bubble.dataset.popped = 'yes';
+  bubble.animate([
+    { scale: 1, opacity: 1, offset: 0 },
+    { scale: 1.6, opacity: 0, offset: .1 },
+    { scale: 0, opacity: 0, offset: .11 },
+    { scale: 0, opacity: 1, offset: .7 },
+    { scale: 1.15, opacity: 1, offset: .9 },
+    { scale: 1, opacity: 1, offset: 1 },
+  ], { duration: 2200, easing: 'ease-out' }).onfinish = () => delete bubble.dataset.popped;
+}
+
+function startle(svg) {
+  const react = (selector, keyframes, duration) =>
+    svg.querySelectorAll(selector).forEach(el => el.animate(keyframes, { duration, easing: 'ease-out' }));
+  react('#character', { translate: ['0 0', '0 -14px', '0 3px', '0 0'] }, 450);
+  react('.eye', { scale: ['1', '1.15', '1.15', '1'] }, 900);
+  react('.pupil', { scale: ['1', '.7', '.7', '1'] }, 900);
+  react('#Right_eye .cls-21, #Left_eye .cls-21', { translate: ['0 0', '0 -9px', '0 -9px', '0 0'] }, 900);
 }
 start();
 </script>

@@ -1,10 +1,10 @@
 <!-- BANNER-->
 <p align="center">
   <a href="https://hoangcau-147.github.io/HoangCau-147/">
-    <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/banner-live.svg" alt="Hey, I'm Hoang Cau"/>
+    <img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/banner-live.svg" alt="Hey, I'm Hoang Cau. Frontend Engineer: React, Angular, Next.js. Open to work."/>
   </a>
   <br/>
-  <sub>👀 Click the banner and move your cursor</sub>
+  <sub>👀 Click the banner, move your cursor and pop the bubbles</sub>
 </p>
 
 ---
