@@ -7,7 +7,7 @@
   <sub>👀 Click the banner, move your cursor and pop the bubbles</sub>
 </p>
 
----
+<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-1.svg" alt="" width="100%"/></p>
 
 <div align="center" style="margin: 30px 0;">
 
@@ -33,7 +33,8 @@
 
 🚀 I am currently **seeking opportunities** where I can further enhance my skills, contribute effectively, and progress toward becoming a well-rounded Software Engineer.
 
----
+<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-2.svg" alt="" width="100%"/></p>
+
 ## 🙋‍♂️ ABOUT ME
 <table>
   <tr>
@@ -56,7 +57,7 @@
   </tr>
 </table>
 
----
+<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-3.svg" alt="" width="100%"/></p>
 
 ## </👨🏻‍💻> EXPERIENCE 
 &nbsp;&nbsp;&nbsp;&nbsp; Throughout my academic journey and professional work, I have actively engaged with a variety of technologies, gaining practical hands-on experience and a solid understanding of modern development practices. 
@@ -119,7 +120,7 @@
 - Technologies: ReactJS, TypeScript, .NET Core Web API, MS SQL Server. 
 - Achievements: Built front-end components, implemented back-end CRUD APIs, applied DI & Repository pattern, and followed professional Git workflow.
 
----
+<p align="center"><img src="https://raw.githubusercontent.com/HoangCau-147/HoangCau-147/main/svg/snake-4.svg" alt="" width="100%"/></p>
 
 <div align="right" style="text-transform: uppercase">
     <h3 style="margin-right: 100px;">Work Journey So Far</h3>
