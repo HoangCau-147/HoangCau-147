@@ -7,6 +7,7 @@ and the snake gets a new random journey each time (an SVG in a README cannot rol
 """
 import base64
 import heapq
+import json
 import random
 import re
 from math import ceil
@@ -20,9 +21,10 @@ CROWD = 2  # with this many snakes about, only joined ones come back out of a po
 SHADES = [(154, 11, 16), (225, 20, 26), (240, 138, 128), (248, 204, 197)]  # head to tail
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 CSS = (
-    "h3{font-size:19px;margin:0 0 12px}h4{font-size:15px;margin:0 0 10px}p,ul,blockquote{margin:0 0 12px}"
-    "ul{padding-left:18px}li{margin-bottom:5px}blockquote{border-left:3px solid #8b949e80;padding-left:10px;color:var(--dim)}"
-    "kbd{font:12px/1 " + FONT + ";display:inline-block;padding:4px 7px;margin:2px 0;border-radius:5px;background:#8b949e30}"
+    "h3{font-size:19px;margin:0 0 12px;color:var(--accent)}h4{font-size:15px;margin:0 0 10px}p,ul,blockquote{margin:0 0 12px}"
+    "ul{padding-left:18px}li{margin-bottom:5px}blockquote{border-left:3px solid #00be9e;padding-left:10px;color:var(--dim)}"
+    "kbd{font:12px/1 " + FONT + ";display:inline-block;padding:4px 7px;margin:2px 0;border-radius:5px;background:#7460f01f}"
+    "kbd svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}.t>div>:last-child,ul>:last-child{margin-bottom:0}"
 )
 
 
@@ -32,17 +34,36 @@ def section(name):
     profile = (SVG / "profile.html").read_text(encoding="utf-8")
     found = re.search(rf"<!-- {name} -->(.*?)<!-- /{name} -->", profile, re.S)
     assert found, f"profile.html has lost its <!-- {name} --> section"
-    return found[1].strip().replace("&nbsp;", "&#160;")
+    icons = json.loads((SVG / "icons.json").read_text(encoding="utf-8"))
+
+    def with_logo(match):
+        if match[1] not in icons:
+            return match[0]
+        color, shape = icons[match[1]]
+        return f'<kbd><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="{color}" d="{shape}"/></svg>{match[1]}</kbd>'
+    return re.sub(r"<kbd>(.*?)</kbd>", with_logo, found[1].strip().replace("&nbsp;", "&#160;"))
+
+
+def text_width(words, size):
+    """Roughly what the common sans-serif fonts need, a little on the wide side."""
+    return size * 1.05 * sum(.28 if c in " .,:;'|!()-/ijltfr" else .85 if c in "mwMW" else .66 if c.isupper()
+                             else 1.3 if ord(c) > 0x2000 else .54 for c in words)
 
 
 def text_height(html, width):
-    """Room the text needs. Generous, because every visitor's fonts differ a little."""
+    """Room the text needs, from wrapping it word by word."""
     total = 0
     for tag, body in re.findall(r"<(h3|h4|p|li|blockquote)[^>]*>(.*?)</\1>", html, re.S):
         size, margin = {"h3": (19, 12), "h4": (15, 10), "li": (14, 5)}.get(tag, (14, 12))
-        chars = len(re.sub(r"<[^>]+>|&#160;", "", re.sub(r"\s+", " ", body))) + 1.2 * body.count("<kbd>")
-        room = width - (18 if tag == "li" else 0)
-        total += ceil(chars * size * .56 / room) * (27 if "<kbd>" in body else size * 1.5) + margin
+        room = width - {"li": 18, "blockquote": 13}.get(tag, 0)
+        lines, x = 1, 0
+        body = re.sub(r"</?b>|&#160;", "", body).replace("&amp;", "&")
+        for logo, skill, word in re.findall(r"<kbd>(<svg.*?</svg>)?(.*?)</kbd>|([^\s<]+)", body, re.S):
+            w = text_width(word, size) if word else text_width(skill, 12) + 14 + 18 * bool(logo)
+            if x and x + w > room:
+                lines, x = lines + 1, 0
+            x += w + size * .28
+        total += lines * (26 if "<kbd>" in body else size * 1.5) + margin
     return total
 
 
@@ -52,7 +73,7 @@ def text(*names, align="left"):
     def draw(w, h):
         return (f'<foreignObject x="14" y="0" width="{w - 28}" height="{h}"><div xmlns="http://www.w3.org/1999/xhtml" '
                 f'class="t" style="height:{h}px;text-align:{align}"><div>{html}</div></div></foreignObject>')
-    return lambda w: text_height(html, w - 28) + 34, draw
+    return lambda w: text_height(html, w - 28) + 26, draw
 
 
 def image(content, kind, width, height):
@@ -71,6 +92,11 @@ def image(content, kind, width, height):
 def chart(name):
     svg = (SVG / f"metrics.plugin.{name}.svg").read_text(encoding="utf-8")
     width, height = map(int, re.search(r'<svg[^>]* width="(\d+)" height="(\d+)"', svg).groups())
+    # the analysis always hits its time limit, visitors need not know
+    svg, warned = re.subn(r'<div class="row footnote warning">.*?</div>\s*</div>', "", svg, flags=re.S)
+    svg = svg.replace(f'height="{height}"', f'height="{height - 22 * warned}"', 1)
+    height -= 22 * warned
+    svg = svg.replace("#0366d6", "#7460f0").replace("#58a6ff", "#00be9e")
     return image(without_filters(svg).encode(), "svg+xml", width, height)
 
 
@@ -85,6 +111,23 @@ def without_filters(svg):
             return round(255 * (c * 12.92 if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055))
         return 'fill="#' + "".join(f"{channel(match[1][n:n + 2]):02x}" for n in (0, 2, 4)) + '"'
     return re.sub(r'fill="#([0-9a-f]{6})" filter="url\(#(\w+)\)"', shaded, svg)
+
+
+def number(value, label):
+    def draw(w, h):
+        size = min(34, w / 4.2)
+        return (f'<text x="{w / 2:g}" y="{h / 2 + 4:g}" text-anchor="middle" font-family="{FONT}" fill="var(--accent)" '
+                f'font-size="{size:g}" font-weight="700">{value}</text><text x="{w / 2:g}" y="{h / 2 + 26:g}" text-anchor="middle" '
+                f'font-family="{FONT}" fill="var(--dim)" font-size="{min(14, w / 9):g}">{label}</text>')
+    return lambda w: 100, draw
+
+
+def numbers():
+    """What the language analysis found. It stops at a time limit, so these are at least-values."""
+    svg = (SVG / "metrics.plugin.languages.indepth.svg").read_text(encoding="utf-8")
+    lines = sum(float(n) * {"": 1, "k": 1e3, "m": 1e6}[unit] for n, unit in re.findall(r"([\d.]+)([km]?) lines", svg))
+    files, languages = re.search(r"in (\d+) edited files", svg)[1], re.search(r"(\d+) Languages", svg)[1]
+    return [number(f"{lines / 1000:.0f}k+", "lines of code"), number(f"{files}+", "files edited"), number(languages, "languages")]
 
 
 def below(top, bottom):
@@ -137,7 +180,7 @@ def spread(pieces, time):
         return snake
 
     def appear(size, now):
-        piece = random.choice(sorted(sorted(p) for p in fresh if distance(*p) > 120 or len(fresh) < 4))
+        piece = random.choice(sorted(sorted(p) for p in fresh if distance(*p) > 120) or sorted(map(sorted, fresh)))
         fresh.discard(frozenset(piece))
         spot = between(*piece, random.uniform(.3, .7))
         portals.append((now, spot, size))
@@ -221,8 +264,8 @@ def page(rows, width):
     joints = "".join(f"M{x} 0V{-edge}" for x in (0, *(width * n // 4 - edge for n in (1, 2, 3)), w))
     # ink and paper switch together, so the text stays readable even if the page around has the other theme
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{y + 2 * edge}" viewBox="0 0 {width} {y + 2 * edge}" preserveAspectRatio="none">
-<style>svg{{--ink:#1f2328;--dim:#59636e;--paper:#fff}}@media (prefers-color-scheme:dark){{svg{{--ink:#f0f6fc;--dim:#9198a1;--paper:#0d1117}}}}
-.paper{{fill:var(--paper)}}.t{{color:var(--ink);font:14px/1.5 {FONT};padding:14px 0;box-sizing:border-box}}{CSS}
+<style>svg{{--ink:#1f2328;--dim:#59636e;--accent:#5b46d9;--paper:#fff}}@media (prefers-color-scheme:dark){{svg{{--ink:#f0f6fc;--dim:#9198a1;--accent:#a99bff;--paper:#0d1117}}}}
+.paper{{fill:var(--paper)}}.t{{color:var(--ink);font:14px/1.5 {FONT};display:flex;flex-direction:column;justify-content:center;padding:14px 0;box-sizing:border-box}}{CSS}
 .still{{display:none}}@media (prefers-reduced-motion:reduce){{.moving{{display:none}}.still{{display:inline}}}}</style>
 <defs><rect id="q" x="{-r}" y="{-r}" width="{BLOCK}" height="{BLOCK}" rx="2.5"/>
 <g id="p"><circle r="7" fill="#231f20" stroke="#7460f0" stroke-width="2"/><circle r="3.5" fill="none" stroke="#55d2b9" stroke-width="1.5"/></g></defs>
@@ -234,17 +277,18 @@ def page(rows, width):
 
 if __name__ == "__main__":
     cat = image((SVG.parent / "banner.gif").read_bytes(), "gif", 300, 300)
+    stats = numbers()
     desktop = [
         [text("intro")],
         [below(text("about"), chart("reactions")), cat],
         [text("experience")],
-        [chart("isocalendar"), chart("wakatime")],
+        stats,
         [chart("languages.indepth")],
         [text("projects", "store")],
         [text("health")],
         [text("finshark")],
         [text("closing", align="right")],
     ]
-    mobile = [[cell] for row in desktop for cell in row]
+    mobile = [r for row in desktop for r in ([row] if row is stats else [[cell] for cell in row])]
     for name, layout, width in ("snake", desktop, 840), ("snake-mobile", mobile, 360):
         (SVG / f"{name}.svg").write_text(page(layout, width), encoding="utf-8", newline="\n")
