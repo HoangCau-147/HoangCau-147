@@ -63,20 +63,20 @@
 
 &nbsp;&nbsp;&nbsp;&nbsp; The following technologies represent the areas in which I have applied my skills extensively:
 
-- <img src="https://img.shields.io/badge/Algorithm & Programing-white?labelColor=black" alt="Algorithm & Programing">
+- <img src="https://img.shields.io/badge/Algorithm & Programming-white?labelColor=black" alt="Algorithm & Programming">
     <img src="https://img.shields.io/badge/-OOP -- C%23 -- Python -- JavaScript -- C/C++-grey" alt="OOP, C#, Python, JavaScript, C/C++">
 
 - <img src="https://img.shields.io/badge/Frontend-white?labelColor=black" alt="Frontend">
     <img src="https://img.shields.io/badge/-HTML -- CSS -- ReactJS -- Tailwind CSS -- Angular -- NextJS -- Redux -- SPA development-grey" alt="HTML, CSS, ReactJS, Tailwind CSS, Angular, NextJS, Redux, SPA development">
 
 - <img src="https://img.shields.io/badge/Backend-white?labelColor=black" alt="Backend">
-    <img src="https://img.shields.io/badge/-NodeJS -- NestJS -- ASP.NET Core -- WebAPI/Entity Framework -- Restfull API -- RabbitMQ-grey" alt="NodeJS, NestJS, ASP.NET Core, WebAPI/Entity Framework, Restfull API, RabbitMQ">
+    <img src="https://img.shields.io/badge/-NodeJS -- NestJS -- ASP.NET Core -- WebAPI/Entity Framework -- RESTful API -- RabbitMQ-grey" alt="NodeJS, NestJS, ASP.NET Core, WebAPI/Entity Framework, RESTful API, RabbitMQ">
 
 - <img src="https://img.shields.io/badge/Testing-white?labelColor=black" alt="Testing">
     <img src="https://img.shields.io/badge/-Jest -- Playwright -- Cucumber-grey" alt="Jest, Playwright, Cucumber">
 
 - <img src="https://img.shields.io/badge/DevOps & Tools-white?labelColor=black" alt="DevOps & Tools">
-    <img src="https://img.shields.io/badge/-Git/Github -- Docker -- Postman -- Elastichsearch -- Jira -- Power BI -- Figma-grey" alt="Git/Github, Docker, Postman, Elastichsearch, Jira, Power BI, Figma">
+    <img src="https://img.shields.io/badge/-Git/Github -- Docker -- Postman -- Elasticsearch -- Jira -- Power BI -- Figma-grey" alt="Git/Github, Docker, Postman, Elasticsearch, Jira, Power BI, Figma">
 
 <table>
     <tr>
@@ -115,7 +115,7 @@
 
 ### FinShark (Personal Finance Project)
 > A financial web platform for learning and hands-on experience with full-stack development. 
-- Role: Front-end | Backeend
+- Role: Front-end | Backend
 - Technologies: ReactJS, TypeScript, .NET Core Web API, MS SQL Server. 
 - Achievements: Built front-end components, implemented back-end CRUD APIs, applied DI & Repository pattern, and followed professional Git workflow.
 
